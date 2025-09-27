@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="h-full">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Study Tree • Focus that grows</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter','system-ui','Segoe UI','Roboto','sans-serif'] },
+          colors: {
+            bark: '#6b4423',
+            barkDeep: '#4c2f16',
+            danger: '#ef4444',
+          },
+          boxShadow: {
+            card:'0 18px 50px rgba(0,0,0,.12)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root{
+      /* default theme: Evergreen */
+      --leaf:   #58c77a;
+      --leaf2:  #7bd393;
+      --leaf3:  #2f8e5f;
+      --sky1:   #bfe7ff;  --sky2:#dff8d2; --sky3:#fff3b0;
+      --accent: #2f8e5f;
+      --fruit:  #ff6b35; /* used in Citrus only */
+      --bloom:  #ffb7d5; /* used in Blossom only */
+    }
+    [data-theme="blossom"]{
+      --leaf:#ff9ec7; --leaf2:#ffc2d9; --leaf3:#ff74b1;
+      --accent:#ff74b1;
+      --sky1:#ffe4f1; --sky2:#f8f0ff; --sky3:#fff8fb;
+      --bloom:#ff9ec7;
+    }
+    [data-theme="citrus"]{
+      --leaf:#8fd66a; --leaf2:#b9ea96; --leaf3:#4ea23d;
+      --accent:#f59e0b;
+      --sky1:#fff1d6; --sky2:#fff9e7; --sky3:#f0ffe0;
+      --fruit:#ff9f1c;
+    }
+    body{
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(180deg,var(--sky1),var(--sky2),var(--sky3));
+      transition: background .4s ease;
+    }
+    .dark body, body.dark{
+      background: radial-gradient(1200px 800px at 50% -10%, #0b2336 0%, #0d1b27 60%, #0a151e 100%);
+    }
+    .glass {
+      backdrop-filter: blur(10px);
+      background: color-mix(in oklab, white 65%, transparent);
+    }
+    .dark .glass {
+      background: color-mix(in oklab, #0b1520 60%, transparent);
+    }
+    /* Smooth pop for flowers/fruits */
+    @keyframes popIn { from { transform: scale(.6); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+    .pop { animation: popIn .35s ease forwards }
+  </style>
+</head>
+<body class="h-full min-h-screen text-slate-800 dark:text-slate-100">
+
+  <!-- Top Bar -->
+  <header class="max-w-6xl mx-auto px-4 pt-5 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl grid place-items-center text-xl text-white"
+           style="background: linear-gradient(135deg,var(--leaf2),var(--leaf3))">🌿</div>
+      <div>
+        <h1 class="text-xl font-bold">Study Tree</h1>
+        <p class="text-sm text-slate-600 dark:text-slate-400">Grow your focus. Harvest a tree.</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <select id="themeSelect" class="px-3 py-2 rounded-lg border border-white/40 glass">
+        <option value="evergreen">Evergreen</option>
+        <option value="blossom">Blossom</option>
+        <option value="citrus">Citrus</option>
+      </select>
+      <button id="modeToggle" class="px-3 py-2 rounded-lg font-semibold glass border border-white/40">
+        🌙
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto p-4 sm:p-6">
+    <!-- WELCOME -->
+    <section id="screen-welcome" class="min-h-[70vh] grid place-items-center">
+      <div class="text-center glass rounded-2xl p-8 shadow-card border border-white/40">
+        <div class="text-6xl mb-2">🌿</div>
+        <h2 class="text-3xl font-extrabold mb-2">Welcome</h2>
+        <p class="max-w-md text-slate-600 dark:text-slate-400 mx-auto mb-6">
+          Plant a tiny sapling and watch it grow as you focus. Finish the session to bloom or bear fruits — change themes anytime.
+        </p>
+        <button id="btnStartWelcome" class="px-6 py-3 rounded-xl font-bold text-white"
+                style="background: linear-gradient(90deg,var(--leaf2),var(--leaf3))">
+          Get started
+        </button>
+      </div>
+    </section>
+
+    <!-- SETUP -->
+    <section id="screen-setup" class="hidden">
+      <div class="grid md:grid-cols-2 gap-6">
+        <div class="glass rounded-2xl shadow-card border border-white/40 p-8">
+          <h3 class="text-2xl font-bold mb-1">Session setup</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">Name your task and duration.</p>
+
+          <label class="block text-sm mb-1 font-semibold">Task</label>
+          <input id="task" type="text" placeholder="Example: Math revision – Chapter 3"
+                 class="w-full mb-4 px-3 py-2 rounded-xl bg-white/70 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 focus:outline-none">
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm mb-1 font-semibold">Duration (minutes)</label>
+              <input id="mins" type="range" min="5" max="120" step="5" value="25" class="w-full">
+              <div class="mt-1 text-sm"><span id="minsLabel" class="font-bold">25</span> minutes</div>
+            </div>
+            <div>
+              <label class="block text-sm mb-1 font-semibold">Break (optional)</label>
+              <select id="breakLen" class="w-full px-3 py-2 rounded-xl bg-white/70 dark:bg-white/5 border border-slate-200/70 dark:border-white/10">
+                <option value="0">None</option>
+                <option value="5">Short 5m</option>
+                <option value="10">Medium 10m</option>
+                <option value="15">Long 15m</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 mt-5">
+            <button id="btnBegin" class="px-5 py-3 rounded-xl font-extrabold text-white"
+                    style="background: linear-gradient(90deg,var(--leaf2),var(--leaf3))">
+              Plant the sapling
+            </button>
+            <button id="btnBackWelcome" class="px-5 py-3 rounded-xl border border-white/40 glass font-bold">Back</button>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl shadow-card border border-white/40 p-8">
+          <h4 class="text-xl font-bold mb-2">Tips</h4>
+          <ul class="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+            <li>• Close distractions and silence notifications.</li>
+            <li>• Keep your goal visible. Small steps win.</li>
+            <li>• Use breaks to reset (stretch, water, breathe).</li>
+            <li>• Choose a theme that fits your mood.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOCUS -->
+    <section id="screen-focus" class="hidden">
+      <div class="glass rounded-2xl shadow-card border border-white/40 p-8 text-center max-w-2xl mx-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-xl font-bold">Focus mode</h3>
+          <div class="flex items-center gap-2">
+            <button id="btnPause" class="px-3 py-2 rounded-lg border border-white/40 glass font-semibold">Pause</button>
+            <button id="btnWithdraw" class="px-3 py-2 rounded-lg font-semibold text-white bg-danger hover:opacity-95">Withdraw</button>
+          </div>
+        </div>
+
+        <!-- Timer -->
+        <div id="timeLeft" class="text-5xl font-black tracking-wider tabular-nums">25:00</div>
+        <div class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          <span id="phaseLabel">Focus session</span>
+        </div>
+
+        <!-- Progress ring -->
+        <div class="relative mt-4 mx-auto w-56 h-56">
+          <svg viewBox="0 0 240 240" class="absolute inset-0">
+            <defs>
+              <linearGradient id="ringGrad" x1="0" x2="1" y1="0" y2="1">
+                <stop offset="0%"  stop-color="var(--leaf2)"/>
+                <stop offset="100%" stop-color="var(--leaf3)"/>
+              </linearGradient>
+            </defs>
+            <circle cx="120" cy="120" r="90" stroke="rgba(0,0,0,.08)" stroke-width="14" fill="none"/>
+            <circle id="ring" cx="120" cy="120" r="90" stroke="url(#ringGrad)" stroke-width="14" fill="none"
+                    stroke-linecap="round" stroke-dasharray="565" stroke-dashoffset="565"
+                    transform="rotate(-90 120 120)"/>
+          </svg>
+        </div>
+
+        <!-- Tree -->
+        <div class="mt-6 relative w-full max-w-md mx-auto aspect-[1.05/1]">
+          <svg id="treeSVG" viewBox="0 0 360 320" class="absolute inset-0">
+            <defs>
+              <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="0.6"/>
+              </filter>
+            </defs>
+
+            <!-- ground shadow -->
+            <ellipse cx="180" cy="260" rx="110" ry="22" fill="#000" opacity=".08"/>
+
+            <!-- wood: trunk + branches (balanced proportions) -->
+            <g id="wood" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"
+               style="color: var(--bark, #6b4423)">
+              <!-- trunk: stops around y=160 (natural height) -->
+              <path id="trunkPath"
+                    d="M180 250
+                       C180 232 180 214 180 198
+                       C180 184 180 172 180 160"
+                    stroke-width="2" />
+
+              <!-- main side branches (slightly upturned) -->
+              <path id="branchL"
+                    d="M180 188 C166 180 152 175 138 172"
+                    stroke-width="1.5" />
+              <path id="branchR"
+                    d="M180 188 C194 180 208 175 222 172"
+                    stroke-width="1.5" />
+
+              <!-- upper branches (shorter, nearer to crown) -->
+              <path id="branchL2"
+                    d="M180 172 C170 166 160 163 148 161"
+                    stroke-width="1.2" />
+              <path id="branchR2"
+                    d="M180 172 C190 166 200 163 212 161"
+                    stroke-width="1.2" />
+            </g>
+
+            <!-- leaves: crown tightly around y≈145–160 -->
+            <g id="leaves" opacity="0" filter="url(#soft)">
+              <!-- core crown -->
+              <ellipse cx="180" cy="150" rx="40" ry="30" fill="var(--leaf)"/>
+              <!-- side lobes -->
+              <ellipse cx="150" cy="158" rx="28" ry="22" fill="var(--leaf2)"/>
+              <ellipse cx="210" cy="158" rx="28" ry="22" fill="var(--leaf2)"/>
+              <!-- top shading -->
+              <ellipse cx="165" cy="138" rx="20" ry="16" fill="var(--leaf3)"/>
+              <ellipse cx="195" cy="138" rx="20" ry="16" fill="var(--leaf3)"/>
+            </g>
+
+            <!-- decoration (flowers/fruits/particles) -->
+            <g id="decoration"></g>
+          </svg>
+        </div>
+
+        <!-- Motivational Quote -->
+        <p id="quote" class="mt-4 italic font-semibold text-lg text-slate-700 dark:text-slate-300">
+          Let’s grow your focus tree. 🌱
+        </p>
+
+        <!-- Session Info -->
+        <div class="mt-4 text-sm text-slate-600 dark:text-slate-400">
+          <div><span class="font-semibold">Task:</span> <span id="taskLive">—</span></div>
+          <div><span class="font-semibold">Theme:</span> <span id="themeLive">Evergreen</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULT -->
+    <section id="screen-result" class="hidden min-h-[60vh] grid place-items-center">
+      <div class="text-center glass rounded-2xl p-8 shadow-card border border-white/40">
+        <div class="text-6xl mb-2">🎉</div>
+        <h3 class="text-2xl font-bold mb-2" id="resultTitle">Great job!</h3>
+        <p id="resultMsg" class="text-slate-700 dark:text-slate-300 mb-6">
+          You finished your session and your tree flourished.
+        </p>
+        <div class="flex items-center justify-center gap-3">
+          <button id="btnAgain" class="px-5 py-3 rounded-xl font-extrabold text-white"
+                  style="background: linear-gradient(90deg,var(--leaf2),var(--leaf3))">
+            Plant another tree
+          </button>
+          <button id="btnBackSetup" class="px-5 py-3 rounded-xl border border-white/40 glass font-bold">
+            Back to setup
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- JavaScript (منطقي كله هنا) -->
+  <script>
+    /* ========= Elements ========= */
+    const $ = s => document.querySelector(s);
+    const screens = {
+      welcome: $('#screen-welcome'),
+      setup:   $('#screen-setup'),
+      focus:   $('#screen-focus'),
+      result:  $('#screen-result'),
+    };
+    const btnStartWelcome = $('#btnStartWelcome');
+    const btnBackWelcome  = $('#btnBackWelcome');
+    const btnBegin        = $('#btnBegin');
+    const btnPause        = $('#btnPause');
+    const btnWithdraw     = $('#btnWithdraw');
+    const btnAgain        = $('#btnAgain');
+    const btnBackSetup    = $('#btnBackSetup');
+    const themeSelect     = $('#themeSelect');
+    const modeToggle      = $('#modeToggle');
+
+    const mins = $('#mins'), minsLbl = $('#minsLabel');
+    const taskInput = $('#task');
+    const timeLeftEl = $('#timeLeft'), phaseLabel = $('#phaseLabel');
+    const ring = $('#ring');
+    const taskLive = $('#taskLive'), themeLive = $('#themeLive');
+    const quoteEl = $('#quote');
+    const resultTitle = $('#resultTitle'), resultMsg = $('#resultMsg');
+
+    const trunk    = $('#trunkPath');
+    const branches = [$('#branchL'), $('#branchR'), $('#branchL2'), $('#branchR2')];
+    const leaves   = $('#leaves');
+    const deco     = $('#decoration');
+
+    /* ========= Theme handling ========= */
+    function applyTheme(name){
+      const rootEl = document.documentElement;
+      rootEl.dataset.theme = (name === 'evergreen') ? '' : name;
+      if (name === 'evergreen'){ rootEl.removeAttribute('data-theme'); }
+      themeLive.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+    }
+    themeSelect.addEventListener('change', e => applyTheme(e.target.value));
+
+    modeToggle.addEventListener('click', ()=>{
+      document.documentElement.classList.toggle('dark');
+      modeToggle.textContent = document.documentElement.classList.contains('dark') ? '☀️' : '🌙';
+    });
+
+    /* ========= Timer State ========= */
+    let total = 25*60, left = total;
+    let startAt = null, pausedAcc = 0, pausedAt = null, tickId = null;
+    let inBreak = false, breakSeconds = 0;
+
+    const CIRC = 2*Math.PI*90;
+
+    /* ========= Quotes ========= */
+    const regularQuotes = [
+      "Stay focused — every minute feeds your tree. 🌿",
+      "Close distractions, open your mind. ✨",
+      "Tiny steps today, giant leaps tomorrow. ⏳",
+      "Breathe. Be here. Grow steadily. 🌱",
+      "Your future self is grateful for this moment. 💡",
+    ];
+    const withdrawQuotes = [
+      "You abandoned the sapling... it stopped growing. 💔",
+      "You robbed your own forest today. 🌲💔 Try again.",
+      "Growth paused. Come back and rebuild your tree. 🍂",
+    ];
+    let quoteInterval = null;
+    function startQuoteCycle(){
+      if (quoteInterval) clearInterval(quoteInterval);
+      let idx = Math.floor(Math.random()*regularQuotes.length);
+      quoteEl.textContent = regularQuotes[idx];
+      quoteInterval = setInterval(()=>{
+        idx = (idx+1) % regularQuotes.length;
+        quoteEl.textContent = regularQuotes[idx];
+      }, 180000);
+    }
+    function stopQuoteCycle(){ if (quoteInterval) clearInterval(quoteInterval); quoteInterval = null; }
+
+    /* ========= Screens ========= */
+    function show(name){
+      Object.values(screens).forEach(s=>s.classList.add('hidden'));
+      (screens[name]||screens.welcome).classList.remove('hidden');
+    }
+
+    /* ========= Setup ========= */
+    mins.addEventListener('input', ()=> { minsLbl.textContent = mins.value; total = +mins.value*60; left = total; updateDisplay(); });
+    btnStartWelcome.addEventListener('click', ()=> show('setup'));
+    btnBackWelcome?.addEventListener('click', ()=> show('welcome'));
+
+    btnBegin.addEventListener('click', ()=>{
+      total = +mins.value * 60;
+      left = total;
+      breakSeconds = (+$('#breakLen').value||0) * 60;
+      inBreak = false;
+      phaseLabel.textContent = 'Focus session';
+      taskLive.textContent = taskInput.value?.trim() || 'Focus session';
+      applyTheme(themeSelect.value);
+      resetTree();
+      show('focus');
+      startSession();
+    });
+
+    btnAgain.addEventListener('click', ()=> { show('setup'); });
+    btnBackSetup.addEventListener('click', ()=> { show('setup'); });
+
+    /* ========= Timer ========= */
+    function startSession(){
+      startAt = Date.now(); pausedAcc = 0; pausedAt = null;
+      startQuoteCycle();
+      tick();
+    }
+    function pauseResume(){
+      if (!pausedAt){
+        pausedAt = Date.now();
+        stopTick();
+        btnPause.textContent = 'Resume';
+      } else {
+        pausedAcc += Date.now() - pausedAt;
+        pausedAt = null;
+        btnPause.textContent = 'Pause';
+        tick();
+      }
+    }
+    function stopTick(){ if (tickId){ cancelAnimationFrame(tickId); tickId = null; } }
+
+    function tick(){
+      const elapsed = Date.now() - startAt - pausedAcc;
+      left = Math.max(0, total - Math.floor(elapsed/1000));
+      updateDisplay();
+      updateRing();
+      updateTreeGrowth( (total-left)/total );
+
+      if (left <= 0){
+        stopTick();
+        if (!inBreak && breakSeconds > 0){
+          inBreak = true;
+          total = breakSeconds; left = total;
+          startAt = Date.now(); pausedAcc=0; pausedAt=null;
+          phaseLabel.textContent = 'Break';
+          quoteEl.textContent = "Breathe. Short reset. ☕";
+          tick();
+        } else {
+          stopQuoteCycle();
+          bloomOrFruit();
+          resultTitle.textContent = 'Great job!';
+          resultMsg.textContent   = 'You finished your session and your tree flourished. 🌸';
+          setTimeout(()=> show('result'), 900);
+        }
+        return;
+      }
+      tickId = requestAnimationFrame(tick);
+    }
+
+    function updateDisplay(){
+      const m = Math.floor(left/60).toString().padStart(2,'0');
+      const s = (left%60).toString().padStart(2,'0');
+      timeLeftEl.textContent = `${m}:${s}`;
+    }
+    function updateRing(){
+      ring.setAttribute('stroke-dasharray', CIRC);
+      ring.setAttribute('stroke-dashoffset', CIRC * (left/total));
+    }
+
+    btnPause.addEventListener('click', pauseResume);
+    btnWithdraw.addEventListener('click', ()=>{
+      stopTick(); stopQuoteCycle();
+      sadWilt();
+      quoteEl.textContent = withdrawQuotes[Math.floor(Math.random()*withdrawQuotes.length)];
+      resultTitle.textContent = 'It happens…';
+      resultMsg.textContent   = 'The sapling stopped growing. Try a fresh start. 💚';
+      setTimeout(()=> show('result'), 800);
+    });
+
+    /* ========= Tree growth ========= */
+    let trunkLen=1, brLens=[];
+    function pathLen(p){ try{ return p.getTotalLength(); }catch{ return 1; } }
+    function setupPathDrawing(){
+      trunkLen = pathLen(trunk);
+      trunk.style.strokeDasharray = trunkLen;
+      trunk.style.strokeDashoffset = trunkLen;
+      brLens = branches.map(b=>{
+        const L = pathLen(b);
+        b.style.strokeDasharray = L;
+        b.style.strokeDashoffset = L;
+        return L;
+      });
+    }
+    function resetTree(){
+      setupPathDrawing();
+      trunk.setAttribute('stroke-width', 2);
+      branches.forEach(b=> b.setAttribute('stroke-width', 1.2));
+      leaves.setAttribute('opacity', 0);
+      deco.innerHTML = '';
+    }
+    function scale01(x,a,b){ return Math.max(0, Math.min(1, (x-a)/(b-a) )); }
+    function lerp(a,b,t){ return a + (b-a)*t; }
+
+    // Growth: trunk caps at 80% time, branches mid, leaves after 80%
+    function updateTreeGrowth(p){
+      const trunkPhase  = scale01(p, 0.00, 0.80);
+      const branchPhase = scale01(p, 0.15, 0.85);
+      const leafPhase   = scale01(p, 0.80, 1.00);
+
+      // trunk draw + subtle thickness growth
+      trunk.style.strokeDashoffset = lerp(trunkLen, 0, trunkPhase);
+      trunk.setAttribute('stroke-width', (2 + 6*trunkPhase).toFixed(2));
+
+      // branches draw
+      branches.forEach((b, i)=>{
+        const L = brLens[i];
+        b.style.strokeDashoffset = lerp(L, 0, branchPhase);
+        b.setAttribute('stroke-width', (1 + 3*branchPhase).toFixed(2));
+      });
+
+      // leaves fade in after trunk completion
+      const op = (leafPhase > 0 ? (0.15 + 0.85*leafPhase) : 0);
+      leaves.setAttribute('opacity', op.toFixed(2));
+    }
+
+    function bloomOrFruit(){
+      const theme = themeSelect.value;
+      const spots = [
+        [160,138],[200,142],[140,160],[220,162],[132,132],
+        [190,122],[172,118],[150,148],[205,130],[140,142]
+      ];
+      deco.innerHTML = '';
+      spots.forEach(([x,y],i)=>{
+        const n = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        n.setAttribute('cx', x); n.setAttribute('cy', y);
+        n.setAttribute('r', 0.1);
+        n.setAttribute('class','pop');
+        if (theme === 'blossom'){
+          n.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue('--bloom').trim() || '#ffb7d5');
+          n.setAttribute('opacity', .95);
+        } else if (theme === 'citrus'){
+          n.setAttribute('fill', getComputedStyle(document.documentElement).getPropertyValue('--fruit').trim() || '#ff9f1c');
+          n.setAttribute('opacity', .95);
+        } else {
+          n.setAttribute('fill', 'white');
+          n.setAttribute('opacity', .35);
+        }
+        deco.appendChild(n);
+        setTimeout(()=> n.setAttribute('r', 7.5), 90*i);
+      });
+      quoteEl.textContent = (theme==='blossom') ? "Blooming complete. Beautiful work. 🌸"
+                         : (theme==='citrus')  ? "Fruitful focus. Well done! 🍊"
+                                               : "Your evergreen grew strong today. 🌳";
+    }
+
+    function sadWilt(){
+      leaves.setAttribute('opacity', .45);
+      branches.forEach(b=> b.setAttribute('stroke-width', 1));
+      trunk.setAttribute('stroke-width', 2);
+      deco.innerHTML = '';
+    }
+
+    /* ========= Init ========= */
+    applyTheme(themeSelect.value);
+    setupPathDrawing();
+    (function firstShow(){
+      updateDisplay();
+      show('welcome');
+    })();
+  </script>
+</body>
+</html>
